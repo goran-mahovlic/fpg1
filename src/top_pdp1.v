@@ -133,7 +133,7 @@ module top_pdp1
     //   2. Otherwise: wifi_txd passthrough (for ESP32 WebREPL)
     // The assignment is at the end of this file to avoid duplicate drivers.
     // -------------------------------------------------------------------------
-    
+
     assign wifi_rxd = ftdi_txd;   // PC TX -> ESP32 RX (always active)
 
     // -------------------------------------------------------------------------
@@ -170,14 +170,17 @@ module top_pdp1
 
     assign clk_cpu = clk_pixel;
 
-    clk_25_shift_pixel_cpu u_pll
-    (
-        .clki   (clk_25mhz),
-        .clko   (clk_shift),
-        .clks1  (clk_pixel),
-        //.clks2  (clk_cpu),
-        .locked (w_pll_locked)
-    );
+clk_25_shift_pixel_cpu #(
+ .OUT0_HZ(300000000),
+ .OUT1_HZ( 60000000),
+ .OUT2_HZ( 50000000)
+) pll_25_shift_pixel_cpu (
+ .clk_25(clk_25mhz),
+ .clk_shift(clk_shift),
+ .clk_pixel(clk_pixel),
+ .clk_cpu(),
+ .locked(w_pll_locked)
+);
 
     // =========================================================================
     // CLOCK DOMAIN MANAGEMENT & RESET SEQUENCING
@@ -448,7 +451,7 @@ module top_pdp1
     wire [17:0] w_test_word = 18'b011_011_111_111_010_010;  // Binarno
     wire [17:0] w_test_address = 18'o4;     // Start address: octal 4 (Spacewar entry point)
     //wire [17:0] w_test_address = 18'o100;   // snowflake
-`endif 
+`endif
 
     // =========================================================================
     // CDC: DIP SWITCH SYNCHRONIZATION (External -> clk_cpu domain)

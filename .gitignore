@@ -34,3 +34,6 @@ docs/
 # Build logs and binaries
 build_*.log
 tb/tb_*
+
+# Ignore Visual Studio debris
+/**/.vs

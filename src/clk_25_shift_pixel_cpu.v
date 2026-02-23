@@ -1,3 +1,4 @@
+// file: clk_25_shift_pixel_cpu.v
 // =============================================================================
 // Clock Generator Wrapper using Emard's ecp5pll
 // =============================================================================
@@ -28,40 +29,62 @@
 // - Safe limit for shift clock: ~400 MHz
 // =============================================================================
 
-module clk_25_shift_pixel_cpu
-(
-    input  wire clki,      // 25 MHz input clock
-    output wire clko,      // 255 MHz HDMI shift clock (5x 51MHz pixel)
-    output wire clks1,     // 51 MHz pixel clock (1024x768@50Hz)
-    output wire clks2,     // 5 MHz CPU clock (direct from PLL)
-    output wire locked     // PLL lock indicator
+module clk_25_shift_pixel_cpu (
+    // Emard-style input name (what top_pdp1_esp32 expects)
+    input  wire clki,
+
+    // Emard-style outputs (what top_pdp1_esp32 expects)
+    output wire clko,
+    output wire clks1,
+    output wire clks2,
+    output wire clks3,
+
+    // Optional aliases (harmless, useful for other tops)
+    output wire clk_shift,
+    output wire clk_pixel,
+    output wire clk_cpu,
+    output wire clks0,
+
+    output wire locked
 );
 
-    wire [3:0] clocks;
+    parameter integer OUT0_HZ = 300000000;
+    parameter integer OUT1_HZ =  60000000;
+    parameter integer OUT2_HZ =  50000000;
+    parameter integer OUT3_HZ =         0;
 
-    ecp5pll
-    #(
-        .in_hz      (25000000),     // 25 MHz input
-        .out0_hz    (300000000),    //(255000000),    // 255 MHz shift clock (HDMI DDR, 5x pixel)
-        .out1_hz    (60000000),     // 51 MHz pixel clock (1024x768@50Hz)
-        .out2_hz    (50000000),     // 5 MHz CPU clock directly from PLL (no prescaler needed)
-        .out3_hz    (25000000)      // unused
-    )
-    pll_inst
-    (
-        .clk_i          (clki),
-        .clk_o          (clocks),
-        .reset          (1'b0),
-        .standby        (1'b0),
-        .phasesel       (2'b00),
-        .phasedir       (1'b0),
-        .phasestep      (1'b0),
-        .phaseloadreg   (1'b0),
-        .locked         (locked)
+    wire [3:0] pll_clk_o;
+
+    ecp5pll #(
+        .in_hz   (25000000),
+        .out0_hz (OUT0_HZ),
+        .out1_hz (OUT1_HZ),
+        .out2_hz (OUT2_HZ),
+        .out3_hz (OUT3_HZ)
+    ) pll_inst (
+        .clk_i       (clki),
+        .clk_o       (pll_clk_o),
+
+        .reset       (1'b0),
+        .standby     (1'b0),
+        .phasesel    (2'b00),
+        .phasedir    (1'b0),
+        .phasestep   (1'b0),
+        .phaseloadreg(1'b0),
+
+        .locked      (locked)
     );
 
-    assign clko  = clocks[0];   // 255 MHz shift clock
-    assign clks1 = clocks[1];   // 51 MHz pixel clock
-    assign clks2 = clocks[2];   // 5 MHz CPU clock
+    // Emard-style
+    assign clko  = pll_clk_o[0];
+    assign clks1 = pll_clk_o[1];
+    assign clks2 = pll_clk_o[2];
+    assign clks3 = pll_clk_o[3];
+
+    // Aliases
+    assign clks0     = pll_clk_o[0];
+    assign clk_shift = pll_clk_o[0];
+    assign clk_pixel = pll_clk_o[1];
+    assign clk_cpu   = pll_clk_o[2];
 
 endmodule

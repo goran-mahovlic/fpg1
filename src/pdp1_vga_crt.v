@@ -363,7 +363,7 @@ assign o_dbg_pixel_to_rowbuff = r_rowbuff_wren && (r_rowbuff_wdata != 8'd0);
 // Debug: Verify coordinates in valid range (0-1023 for full PDP-1 display)
 wire [9:0]  w_dbg_px = i_pixel_x;
 wire [9:0]  w_dbg_py = i_pixel_y;
-wire        w_dbg_coord_valid = (i_pixel_x < 10'd1024) && (i_pixel_y < 10'd1024);
+wire        w_dbg_coord_valid = (i_pixel_x <= 10'd1023) && (i_pixel_y <= 10'd1023);
 
 //------------------------------------------------------------------------------
 // Debug: Non-zero Pixel Counter (per frame)

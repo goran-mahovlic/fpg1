@@ -118,8 +118,8 @@ module top_pdp1_esp32
     parameter C_DDR = 1'b1;   // DDR mode for HDMI (5x pixel clock)
 
     // Local parameters (computed, do not override)
-    localparam C_PIXEL_CLK_FREQ = 51_000_000;  // 51 MHz pixel clock
-    localparam C_CPU_CLK_FREQ   = 51_000_000;   // 6.25 MHz CPU clock
+    localparam C_PIXEL_CLK_FREQ = 25_000_000;
+    localparam C_CPU_CLK_FREQ   = 25_000_000;
 
     // =========================================================================
     // ACTIVE-LOW -> ACTIVE-HIGH BUTTON CONVERSION
@@ -176,8 +176,11 @@ module top_pdp1_esp32
 
     //assign clk_cpu = clk_pixel;
 
-    clk_25_shift_pixel_cpu u_pll
-    (
+    clk_25_shift_pixel_cpu #(
+        .OUT0_HZ(125000000),
+        .OUT1_HZ( 25000000),
+        .OUT2_HZ( 25000000)
+    ) u_pll (
         .clki   (clk_25mhz),
         .clko   (clk_shift),
         .clks1  (clk_pixel),
@@ -445,25 +448,36 @@ module top_pdp1_esp32
     reg [23:0] r_led_blink;   // Blink counter for heartbeat
 
     always @(posedge clk_cpu) begin
+        // Free-running heartbeat counter gated only by PLL lock
+        // (so we can debug reset polarity/hold-off issues).
+        if (!w_pll_locked) begin
+            r_led_blink <= 24'd0;
+        end else begin
+            r_led_blink <= r_led_blink + 1'b1;
+        end
+
+        // LED[0] always shows heartbeat when PLL is locked (even in reset)
+        led[0] <= w_pll_locked ? r_led_blink[23] : 1'b0;
+
         if (~rst_cpu_n) begin
             r_osd_status_sync_meta <= 3'b0;
             r_osd_status_sync      <= 3'b0;
             r_osd_status_prev      <= 3'b0;
+
             r_spi_cs_seen          <= 1'b0;
             r_spi_activity_seen    <= 1'b0;
             r_osd_enable_seen      <= 1'b0;
             r_osd_write_seen       <= 1'b0;
             r_spi_rx_seen          <= 1'b0;
-            r_led_blink            <= 24'd0;
-            led                    <= 8'b0;
+
+            // Keep LED[0] heartbeat alive (assigned above).
+            // Force remaining LEDs OFF while in reset.
+            led[7:1]               <= 7'b0;
         end else begin
             // 2-stage synchronizer for status bits [2:0]
             r_osd_status_sync_meta <= w_osd_status[2:0];
             r_osd_status_sync      <= r_osd_status_sync_meta;
             r_osd_status_prev      <= r_osd_status_sync;
-
-            // Blink counter for heartbeat (shows FPGA is running)
-            r_led_blink <= r_led_blink + 1'b1;
 
             // Sticky debug signals - latch when event occurs
             // NOTE: These check RAW pins before synchronizers
@@ -471,6 +485,7 @@ module top_pdp1_esp32
                 r_spi_cs_seen <= 1'b1;
             if (~esp32_spi_cs_n && esp32_spi_clk)
                 r_spi_activity_seen <= 1'b1;
+
             // Check synchronized signals from SPI slave module
             if (w_debug_spi_rx_valid)
                 r_spi_rx_seen <= 1'b1;
@@ -489,13 +504,9 @@ module top_pdp1_esp32
             end
 
             // LED mapping for BUTTON DEBUG (temporary):
-            // LED[0] = Heartbeat (blink ~3Hz shows FPGA is running)
+            // LED[0] = Heartbeat (PLL-locked + clk_cpu alive)
             // LED[1-6] = w_btn_direct[1-6] directly (button state)
-            // LED mapping for Button Debug:
-            // LED[0] = Heartbeat (shows FPGA running)
-            // LED[1-6] = Button state (BTN UP/DOWN/LEFT/RIGHT/F1/F2)
             // LED[7] = OSD IRQ pending
-            led[0] <= r_led_blink[23];   // Heartbeat ~3Hz
             led[1] <= w_btn_direct[1];   // BTN UP
             led[2] <= w_btn_direct[2];   // BTN DOWN
             led[3] <= w_btn_direct[3];   // BTN LEFT
@@ -588,7 +599,7 @@ module top_pdp1_esp32
     wire [17:0] w_test_address = 18'o4;     // Start address: octal 4 (Spacewar entry point)
 `endif
     //wire [17:0] w_test_address = 18'o100;   // snowflake
-`endif 
+`endif
 
     // =========================================================================
     // CDC: DIP SWITCH SYNCHRONIZATION (External -> clk_cpu domain)
@@ -1052,19 +1063,19 @@ module top_pdp1_esp32
     // Update sticky signals based on debug outputs from esp32_osd.
     // This block runs in clk_cpu domain, same as esp32_osd.clk_sys.
     // -------------------------------------------------------------------------
-    always @(posedge clk_cpu) begin
-        if (~rst_cpu_n) begin
-            // Reset handled in main LED always block above
-        end else begin
-            // Latch OSD debug signals (sticky)
-            if (w_debug_osd_enable)
-                r_osd_enable_seen <= 1'b1;
-            if (w_debug_osd_wr_en)
-                r_osd_write_seen <= 1'b1;
-            if (w_debug_spi_rx_valid)
-                r_spi_rx_seen <= 1'b1;
-        end
-    end
+//    always @(posedge clk_cpu) begin
+//        if (~rst_cpu_n) begin
+//            // Reset handled in main LED always block above
+//        end else begin
+//            // Latch OSD debug signals (sticky)
+//            if (w_debug_osd_enable)
+//                r_osd_enable_seen <= 1'b1;
+//            if (w_debug_osd_wr_en)
+//                r_osd_write_seen <= 1'b1;
+//            if (w_debug_spi_rx_valid)
+//                r_spi_rx_seen <= 1'b1;
+//        end
+//    end
 
     // =========================================================================
     // RIM PAPER TAPE LOADER FSM (clk_cpu domain)

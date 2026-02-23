@@ -10,24 +10,56 @@
 /* - 60Hz: 65 MHz pixel = 325 MHz shift (marginal for ECP5)                     */
 /* - 50Hz: 51 MHz pixel = 255 MHz shift (safely < 400 MHz limit)                */
 
-`define   h_front_porch          11'd24
-`define   h_back_porch           11'd80
+`define MODE_640x480x60
 
-`define   h_sync_pulse           11'd136
+//`define MODE_1024x768
+//`define MODE_1280x1024
 
-`define   v_sync_pulse           11'd6
-`define   v_front_porch          11'd3
-`define   v_back_porch           11'd31
+`ifdef MODE_640x480x60
+    /* 640 x 480 @ 60 Hz (VESA VGA standard) */
+    /* Pixel clock: 25.175 MHz */
+    /* H total = 640 + 16 + 96 + 48 = 800 */
+    /* V total = 480 + 10 + 2 + 33 = 525 */
 
-`define   h_line_timing          11'd1264      /* 1024 + 24 + 136 + 80 = 1264 */
-`define   v_line_timing          11'd808       /* 768 + 3 + 6 + 31 = 808 */
+    `define   h_front_porch          11'd16
+    `define   h_back_porch           11'd48
+    `define   h_sync_pulse           11'd96
 
-`define   h_visible_offset       11'd216       /* h_sync + h_back + h_front = 136 + 80 + 24 = 240 */
-`define   h_center_offset        11'd0         /* No centering - uses full 1024x1024 PDP-1 display */
-`define   h_visible_offset_end   11'd1264      /* h_visible_offset + 1024 = 240 + 1024 = 1264 */
+    `define   v_sync_pulse           11'd2
+    `define   v_front_porch          11'd10
+    `define   v_back_porch           11'd33
 
-`define   v_visible_offset       11'd40        /* v_front + v_sync + v_back = 3 + 6 + 31 = 40 */
-`define   v_visible_offset_end   11'd808       /* v_visible_offset + v_visible = 40 + 768 = 808 */
+    `define   h_line_timing          11'd800
+    `define   v_line_timing          11'd525
+
+    `define   h_visible_offset       11'd160     /* 16 + 96 + 48 = 160 */
+    `define   h_center_offset        11'd0
+    `define   h_visible_offset_end   11'd800     /* 160 + 640 = 800 */
+
+    `define   v_visible_offset       11'd45      /* 10 + 2 + 33 = 45 */
+    `define   v_visible_offset_end   11'd525     /* 45 + 480 = 525 */
+`endif
+
+`ifdef MODE_1024x768
+    `define   h_front_porch          11'd24
+    `define   h_back_porch           11'd80
+
+    `define   h_sync_pulse           11'd136
+
+    `define   v_sync_pulse           11'd6
+    `define   v_front_porch          11'd3
+    `define   v_back_porch           11'd31
+
+    `define   h_line_timing          11'd1264      /* 1024 + 24 + 136 + 80 = 1264 */
+    `define   v_line_timing          11'd808       /* 768 + 3 + 6 + 31 = 808 */
+
+    `define   h_visible_offset       11'd216       /* h_sync + h_back + h_front = 136 + 80 + 24 = 240 */
+    `define   h_center_offset        11'd0         /* No centering - uses full 1024x1024 PDP-1 display */
+    `define   h_visible_offset_end   11'd1264      /* h_visible_offset + 1024 = 240 + 1024 = 1264 */
+
+    `define   v_visible_offset       11'd40        /* v_front + v_sync + v_back = 3 + 6 + 31 = 40 */
+    `define   v_visible_offset_end   11'd808       /* v_visible_offset + v_visible = 40 + 768 = 808 */
+`endif
 
   /* 1024 x 768 @ 60 Hz VESA standard                                            */
   /* Pixel clock: 65 MHz, Frame rate: 65M / (1344*806) = 60.00 Hz                */
@@ -60,9 +92,12 @@
 /* PDP-1 has 1024x1024 coordinate system, VGA displays 768 lines */
 /* Offset 128: Centers sun (at buffer_Y=511) to VGA Y=383 (screen center) */
 /* Window check uses w_pdp1_y = w_current_y + offset to select visible region */
-`define   v_crt_offset           10'd128       /* Center the sun */
 
-/* Joystick, defined in core configuration string as 
+/* PDP-1 (1024x1024) -> VGA (640x480) centered crop offsets */
+`define   h_crt_offset           10'd192
+`define   v_crt_offset           10'd272
+
+/* Joystick, defined in core configuration string as
    "J,Left,Right,Thrust,Fire,HyperSpace;", therefore:
 */
 
